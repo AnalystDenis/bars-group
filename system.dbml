@@ -1,0 +1,155 @@
+Enum equipment_type  {
+  LAPTOP [note: 'Ноутбук']
+  MONITOR [note: 'Монитор']
+  MOUSE [note: 'Мышка']
+  HDMI_CABLE  [note: 'HDMI кабель']
+}
+
+Enum contact_type   {
+  EMAIL [note: 'E-mail']
+  PHONE [note: 'Телефон']
+  SOCIAL_LINK [note: 'Социальная сеть']
+}
+
+Enum equipment_status {
+  AVAILABLE   [note: 'Свободно, не выдано']
+  ISSUED      [note: 'Выдано']
+  IN_REPAIR   [note: 'В ремонте']
+  WRITTEN_OFF [note: 'Списано']
+}
+
+Enum grade_type {
+  JUNIOR   [note: 'Джуниор']
+  MIDDLE   [note: 'Мидл']
+  SENIOR   [note: 'Сеньор']
+  LEAD     [note: 'Лид']
+}
+
+Enum gender {
+  MALE   [note: 'Мужской']
+  FEMALE [note: 'Женский']
+}
+TableGroup tablegroup_name {
+  employees
+  employee_contacts
+  employee_passport
+}
+Table employees [note: 'Таблица сотрудников']{
+  id integer [pk]
+  lastName varchar(100) [not null, note: 'Фамилия']
+  firstName varchar(100) [not null, note: 'Имя']
+  middleName varchar(100) [not null, note: 'Отчество']
+  birth_date date [not null, note: 'Дата рождения']
+  gender gender [not null, note: 'Пол']
+  hire_date date [not null, note: 'Дата найма']
+  termination_date date [null, note: 'Дата увольнения', default: null]
+  avatar_id integer [ref: - files.id, note: 'Ссылка на файл с аватаром сотрудника']
+
+  created_at timestamp [default: `now()`, note: 'Дата и время создания записи']
+  updated_at timestamp [default: `now()`, note: 'Дата и время последнего обновления записи, обновляется триггером']
+}
+
+Table employee_contacts [note: 'Таблица связки сотрудник-контакты'] {
+  id integer [pk]
+  employee_id integer [ref: > employees.id, not null]
+  type contact_type [not null, note: 'Тип контакта: phone или email']
+  value varchar(100) [not null, note: 'Значение контакта', unique]
+
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table employee_passport [note: 'Таблица связки сотрудник-паспорт'] {
+  id integer [pk]
+  employee_id integer [ref: - employees.id, not null]
+  series varchar(4) [not null, note: 'Серия паспорта']
+  number varchar(6) [not null, note: 'Номер паспорта']
+  unit_code varchar(7) [not null, note: 'Код подразделения']
+  issued_by varchar(255) [not null, note: 'Кем выдан']
+  issue_date date [not null, note: 'Дата выдачи']
+
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table files [note: 'Таблица файлов'] {
+  id integer [pk, note: 'Уникальный идентификатор файла']
+  file_name varchar(255) [not null, note: 'Имя файла']
+  file_path varchar(255) [not null, note: 'Путь к файлу на сервере или URL']
+  file_type varchar(50) [note: 'Тип файла, например image/png']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table positions [note: 'Таблица должностей'] {
+  id integer [pk]
+  position varchar(50) [not null, note: 'Должность']
+
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table grades [note: 'Таблица грейдов'] {
+  id integer [pk]
+  type grade_type [not null, unique, note: 'Тип грейда']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+
+Table departments [note: 'Таблица отделов'] {
+  id integer [pk, note: 'Уникальный идентификатор отдела']
+  name varchar(100) [not null, note: 'Название отдела, например: "HR Department"']
+  description text [null, note: 'Описание отдела, при необходимости']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table manufacturers [note: 'Таблица производителей'] {
+  id integer [pk]
+  name varchar(100) [not null, note: 'например: "Apple", "Honor", "Huawei"']
+  description text [null, note: 'Описание производителя, при необходимости']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table equipments [note: 'Таблица оборудований'] {
+   id integer [pk]
+   equipment_type equipment_type [not null]
+   inventory_id integer [ref: - inventory_numbers.id, note: 'Ссылка на уникальный инвентарный номер', not null]
+   manufacturer_id integer [ref: > manufacturers.id, note: 'Ссылка на производителя', not null]
+   status equipment_status [not null, default: 'AVAILABLE', note: 'Статус выдачи оборудования']
+
+   created_at timestamp [default: `now()`]
+   updated_at timestamp [default: `now()`]
+}
+
+Table issued_equipment [note: 'Таблица выданных оборудований'] {
+    id integer [pk]
+    employee_id integer [ref: > employees.id, not null]
+    equipment_id integer [ref: > equipments.id, not null]
+    issue_date date [not null, note: 'Дата выдачи оборудования']
+    return_date date [null, note: 'Дата возврата оборудования', default: null]
+    is_additional boolean [default: false,  note: 'Является дополнительным оборудованием: true = доп., false = базовое', not null]
+    status equipment_status [not null, default: 'ISSUED', note: 'Статус выдачи оборудования']
+    created_at timestamp [default: `now()`]
+    updated_at timestamp [default: `now()`]
+}
+
+Table inventory_numbers [note: 'Таблица инвентаризации'] {
+  id integer [pk]
+  number uuid [unique, note: 'Универсальный уникальный идентификатор']
+  display_number varchar(30) [not null, note: 'Читаемый инвентарный номер, формируется как тип оборудования + первые 8 символов UUID, например LAPTOP-1a2b3c4d']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+
+}
+
+Table employee_positions_grades_departments [note: 'Таблица связки сотрудник-должность-грейд-отдел'] {
+  employee_id integer [ref: > employees.id, not null, note: 'Идентификатор сотрудника']
+  position_id integer [ref: > positions.id, not null, note: 'Должность сотрудника']
+  grade_id integer [ref: > grades.id, not null, note: 'Грейд для этой должности']
+  department_id integer [ref: > departments.id, not null, note: 'Прикрепленность к отделу в зависимости от должности']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
